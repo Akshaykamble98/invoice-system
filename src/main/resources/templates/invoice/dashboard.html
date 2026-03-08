@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Dashboard | Invoice System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div class="page-header">
+        <h1>Dashboard</h1>
+        <a th:href="@{/invoices/new}" class="btn btn-primary">+ New Invoice</a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card green">
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-value" th:text="'$' + ${#numbers.formatDecimal(stats.totalRevenue, 1, 2)}"></div>
+            <div class="stat-sub" th:text="${stats.paidCount} + ' paid invoices'"></div>
+        </div>
+        <div class="stat-card blue">
+            <div class="stat-label">Pending Payment</div>
+            <div class="stat-value" th:text="'$' + ${#numbers.formatDecimal(stats.pendingAmount, 1, 2)}"></div>
+            <div class="stat-sub" th:text="${stats.pendingCount} + ' invoices sent'"></div>
+        </div>
+        <div class="stat-card red">
+            <div class="stat-label">Overdue</div>
+            <div class="stat-value" th:text="'$' + ${#numbers.formatDecimal(stats.overdueAmount, 1, 2)}"></div>
+            <div class="stat-sub" th:text="${stats.overdueCount} + ' overdue invoices'"></div>
+        </div>
+        <div class="stat-card gray">
+            <div class="stat-label">Drafts</div>
+            <div class="stat-value" th:text="${stats.draftCount}"></div>
+            <div class="stat-sub">Awaiting sending</div>
+        </div>
+    </div>
+
+    <!-- Recent Invoices -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Recent Invoices</h2>
+            <a th:href="@{/invoices}" class="btn btn-sm">View All</a>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Client</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="invoice : ${recentInvoices}">
+                    <td><a th:href="@{/invoices/{id}(id=${invoice.id})}" th:text="${invoice.invoiceNumber}"></a></td>
+                    <td th:text="${invoice.client.name}"></td>
+                    <td th:text="${#temporals.format(invoice.dueDate, 'dd MMM yyyy')}"></td>
+                    <td th:text="${invoice.currency + ' ' + #numbers.formatDecimal(invoice.totalAmount, 1, 2)}"></td>
+                    <td><span class="badge" th:classappend="'badge-' + ${invoice.status.name().toLowerCase()}"
+                              th:text="${invoice.status}"></span></td>
+                    <td>
+                        <a th:href="@{/invoices/{id}(id=${invoice.id})}" class="btn btn-xs">View</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(recentInvoices)}">
+                    <td colspan="6" class="empty-state">No invoices yet. <a th:href="@{/invoices/new}">Create your first invoice!</a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

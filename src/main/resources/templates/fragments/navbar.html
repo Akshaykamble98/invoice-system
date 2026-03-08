@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<nav th:fragment="navbar" class="navbar">
+    <div class="navbar-brand">
+        <a th:href="@{/invoices/dashboard}" class="brand-link">
+            <span class="brand-icon">📄</span> InvoiceSystem
+        </a>
+    </div>
+    <div class="navbar-links">
+        <a th:href="@{/invoices/dashboard}" th:classappend="${currentUri != null and currentUri.contains('/dashboard')} ? 'active' : ''">Dashboard</a>
+        <a th:href="@{/invoices}" th:classappend="${currentUri != null and currentUri == '/invoices'} ? 'active' : ''">Invoices</a>
+        <a th:href="@{/clients}" th:classappend="${currentUri != null and currentUri.startsWith('/clients')} ? 'active' : ''">Clients</a>
+    </div>
+    <div class="navbar-user">
+        <span sec:authentication="name" class="username"></span>
+        <form th:action="@{/logout}" method="post" style="display:inline">
+            <button type="submit" class="btn btn-sm btn-outline">Logout</button>
+        </form>
+    </div>
+</nav>
+</body>
+</html>

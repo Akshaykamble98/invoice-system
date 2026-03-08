@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>New Invoice | Invoice System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <style>
+        .item-grid { display: grid; grid-template-columns: 3fr 1fr 1fr 1fr auto; gap: 10px; align-items: center; }
+        .item-row { margin-bottom: 10px; }
+        .item-total { font-weight: 700; font-size: 14px; color: #1a73e8; }
+        .items-header { display: grid; grid-template-columns: 3fr 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 8px; }
+        .items-header span { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #666; }
+        .invoice-totals { background: #f8faff; border-radius: 8px; padding: 20px; max-width: 320px; margin-left: auto; }
+        .totals-row { display: flex; justify-content: space-between; padding: 6px 0; }
+        .totals-row.grand { font-size: 18px; font-weight: 800; color: #1a73e8; border-top: 2px solid #1a73e8; margin-top: 8px; padding-top: 10px; }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div class="page-header">
+        <h1>Create Invoice</h1>
+        <a th:href="@{/invoices}" class="btn">← Cancel</a>
+    </div>
+
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <form th:action="@{/invoices/new}" method="post" th:object="${request}">
+        <div class="card" style="padding: 32px;">
+
+            <!-- Client & Dates -->
+            <div class="form-section">
+                <div class="form-section-title">Invoice Details</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Client *</label>
+                        <select th:field="*{clientId}" class="form-control" required>
+                            <option value="">Select a client...</option>
+                            <option th:each="c : ${clients}" th:value="${c.id}"
+                                    th:text="${c.name} + (${c.companyName != null} ? ' — ' + ${c.companyName} : '')"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Currency</label>
+                        <select th:field="*{currency}" class="form-control">
+                            <option value="USD">USD - US Dollar</option>
+                            <option value="EUR">EUR - Euro</option>
+                            <option value="GBP">GBP - British Pound</option>
+                            <option value="INR">INR - Indian Rupee</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Issue Date *</label>
+                        <input type="date" th:field="*{issueDate}" class="form-control" required
+                               th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Due Date *</label>
+                        <input type="date" th:field="*{dueDate}" class="form-control" required/>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Items -->
+            <div class="form-section">
+                <div class="form-section-title">Line Items</div>
+                <div class="items-header">
+                    <span>Description</span><span>Qty</span><span>Unit Price</span><span>Total</span><span></span>
+                </div>
+                <div id="items-container">
+                    <div class="item-row">
+                        <div class="item-grid">
+                            <input type="text" name="items[0].description" placeholder="Description" class="form-control" required/>
+                            <input type="number" name="items[0].quantity" placeholder="1" class="form-control item-qty" step="0.01" min="0.01" value="1" required/>
+                            <input type="number" name="items[0].unitPrice" placeholder="0.00" class="form-control item-price" step="0.01" min="0.01" required/>
+                            <div class="item-total">$0.00</div>
+                            <button type="button" class="btn btn-xs remove-item">✕</button>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="add-item-btn" class="btn btn-sm" style="margin-top:10px;">+ Add Item</button>
+
+                <!-- Totals -->
+                <div class="invoice-totals" style="margin-top: 24px;">
+                    <div class="form-row" style="margin-bottom: 12px;">
+                        <div class="form-group">
+                            <label>Tax Rate (%)</label>
+                            <input type="number" id="tax-rate" th:field="*{taxRate}" class="form-control" step="0.01" min="0" max="100"/>
+                        </div>
+                        <div class="form-group">
+                            <label>Discount</label>
+                            <input type="number" id="discount" th:field="*{discountAmount}" class="form-control" step="0.01" min="0"/>
+                        </div>
+                    </div>
+                    <div class="totals-row"><span>Subtotal</span><span id="subtotal-display">$0.00</span></div>
+                    <div class="totals-row"><span>Tax</span><span id="tax-display">$0.00</span></div>
+                    <div class="totals-row grand"><span>Total</span><span id="total-display">$0.00</span></div>
+                </div>
+            </div>
+
+            <!-- Notes & Recurring -->
+            <div class="form-section">
+                <div class="form-section-title">Additional Options</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea th:field="*{notes}" class="form-control" rows="3" placeholder="Additional notes for the client..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Terms</label>
+                        <textarea th:field="*{terms}" class="form-control" rows="3" placeholder="e.g. Payment due within 30 days of invoice date."></textarea>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="checkbox" th:field="*{recurring}" id="recurring-check"/>
+                        Make this a recurring invoice
+                    </label>
+                </div>
+                <div id="recurrence-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Recurrence Interval</label>
+                        <select th:field="*{recurrenceInterval}" class="form-control" style="max-width:240px;">
+                            <option value="MONTHLY">Monthly</option>
+                            <option value="WEEKLY">Weekly</option>
+                            <option value="QUARTERLY">Quarterly</option>
+                            <option value="ANNUALLY">Annually</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:12px;">
+                <a th:href="@{/invoices}" class="btn">Cancel</a>
+                <button type="submit" class="btn btn-primary">Create Invoice</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    document.getElementById('recurring-check').addEventListener('change', function() {
+        document.getElementById('recurrence-options').style.display = this.checked ? 'block' : 'none';
+    });
+</script>
+</body>
+</html>

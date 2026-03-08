@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${invoice.invoiceNumber} + ' | Invoice System'">Invoice | Invoice System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <!-- Flash messages -->
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <div class="page-header">
+        <div>
+            <h1 th:text="${invoice.invoiceNumber}"></h1>
+            <span class="badge badge-lg" th:classappend="'badge-' + ${invoice.status.name().toLowerCase()}"
+                  th:text="${invoice.status}"></span>
+        </div>
+        <div class="actions-group">
+            <a th:href="@{/invoices/{id}/download(id=${invoice.id})}" class="btn btn-outline">⬇ Download PDF</a>
+
+            <form th:if="${invoice.status.name() == 'DRAFT'}"
+                  th:action="@{/invoices/{id}/send(id=${invoice.id})}" method="post" style="display:inline">
+                <button type="submit" class="btn btn-primary"
+                        onclick="return confirm('Send this invoice to ' + [[${invoice.client.email}]] + '?')">
+                    ✉ Send Invoice
+                </button>
+            </form>
+
+            <form th:if="${invoice.status.name() == 'SENT' or invoice.status.name() == 'OVERDUE'}"
+                  th:action="@{/invoices/{id}/pay(id=${invoice.id})}" method="post" style="display:inline">
+                <button type="submit" class="btn btn-success"
+                        onclick="return confirm('Mark this invoice as paid?')">✓ Mark as Paid</button>
+            </form>
+
+            <form th:if="${invoice.status.name() != 'PAID' and invoice.status.name() != 'CANCELLED'}"
+                  th:action="@{/invoices/{id}/cancel(id=${invoice.id})}" method="post" style="display:inline">
+                <button type="submit" class="btn btn-danger"
+                        onclick="return confirm('Cancel this invoice?')">✕ Cancel</button>
+            </form>
+
+            <a th:href="@{/invoices}" class="btn btn-sm">← Back</a>
+        </div>
+    </div>
+
+    <div class="invoice-view-grid">
+        <!-- Left Column: Invoice Details -->
+        <div class="card invoice-card">
+            <div class="invoice-header-row">
+                <div>
+                    <h3 th:text="${invoice.issuedBy.companyName ?: invoice.issuedBy.fullName}"></h3>
+                    <p th:if="${invoice.issuedBy.companyAddress}" class="text-muted"
+                       th:text="${invoice.issuedBy.companyAddress}"></p>
+                    <p th:text="${invoice.issuedBy.email}"></p>
+                </div>
+                <div class="text-right">
+                    <div class="text-label">Invoice Number</div>
+                    <div class="text-value" th:text="${invoice.invoiceNumber}"></div>
+                    <div class="text-label" style="margin-top:8px">Issue Date</div>
+                    <div th:text="${#temporals.format(invoice.issueDate, 'dd MMM yyyy')}"></div>
+                    <div class="text-label" style="margin-top:8px">Due Date</div>
+                    <div th:text="${#temporals.format(invoice.dueDate, 'dd MMM yyyy')}"
+                         th:classappend="${invoice.overdue} ? 'text-red font-bold' : ''"></div>
+                    <div th:if="${invoice.paidDate}">
+                        <div class="text-label" style="margin-top:8px">Paid Date</div>
+                        <div class="text-green" th:text="${#temporals.format(invoice.paidDate, 'dd MMM yyyy')}"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="divider-thin"></div>
+
+            <div class="billing-row">
+                <div>
+                    <div class="text-label">Bill To</div>
+                    <div class="font-bold" th:text="${invoice.client.name}"></div>
+                    <div th:if="${invoice.client.companyName}" th:text="${invoice.client.companyName}"></div>
+                    <div th:if="${invoice.client.address}" class="text-muted" th:text="${invoice.client.fullAddress}"></div>
+                    <div th:text="${invoice.client.email}"></div>
+                </div>
+                <div th:if="${invoice.recurring}">
+                    <div class="text-label">Recurring</div>
+                    <div th:text="${invoice.recurrenceInterval}"></div>
+                    <div th:if="${invoice.nextRecurrenceDate}" class="text-muted">
+                        Next: <span th:text="${#temporals.format(invoice.nextRecurrenceDate, 'dd MMM yyyy')}"></span>
+                    </div>
+                </div>
+            </div>
+
+            <table class="table items-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="text-right">Qty</th>
+                        <th class="text-right">Unit Price</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${invoice.items}">
+                        <td th:text="${item.description}"></td>
+                        <td class="text-right" th:text="${#numbers.formatDecimal(item.quantity, 1, 2)}"></td>
+                        <td class="text-right" th:text="${invoice.currency + ' ' + #numbers.formatDecimal(item.unitPrice, 1, 2)}"></td>
+                        <td class="text-right" th:text="${invoice.currency + ' ' + #numbers.formatDecimal(item.lineTotal, 1, 2)}"></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="totals-section">
+                <div class="totals-row"><span>Subtotal</span>
+                    <span th:text="${invoice.currency + ' ' + #numbers.formatDecimal(invoice.subtotal, 1, 2)}"></span></div>
+                <div class="totals-row"><span th:text="'Tax (' + invoice.taxRate + '%)'"></span>
+                    <span th:text="${invoice.currency + ' ' + #numbers.formatDecimal(invoice.taxAmount, 1, 2)}"></span></div>
+                <div class="totals-row" th:if="${invoice.discountAmount > 0}">
+                    <span>Discount</span>
+                    <span class="text-red" th:text="'- ' + invoice.currency + ' ' + #numbers.formatDecimal(invoice.discountAmount, 1, 2)"></span>
+                </div>
+                <div class="totals-row total-row">
+                    <span>Total</span>
+                    <span th:text="${invoice.currency + ' ' + #numbers.formatDecimal(invoice.totalAmount, 1, 2)}"></span>
+                </div>
+            </div>
+
+            <div th:if="${invoice.notes}" class="notes-box">
+                <div class="text-label">Notes</div>
+                <p th:text="${invoice.notes}"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

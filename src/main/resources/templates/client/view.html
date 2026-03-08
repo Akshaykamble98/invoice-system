@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${client.name} + ' | Invoice System'"></title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+<div class="container">
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <div class="page-header">
+        <div>
+            <h1 th:text="${client.name}"></h1>
+            <p class="text-muted" th:if="${client.companyName}" th:text="${client.companyName}"></p>
+        </div>
+        <div class="actions-group">
+            <a th:href="@{/clients/{id}/edit(id=${client.id})}" class="btn btn-outline">Edit</a>
+            <a th:href="@{/invoices/new}" class="btn btn-primary">+ New Invoice</a>
+            <a th:href="@{/clients}" class="btn">← Back</a>
+        </div>
+    </div>
+
+    <div class="card" style="padding: 28px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px;">
+            <div>
+                <div class="text-label">Email</div>
+                <a th:href="'mailto:' + ${client.email}" th:text="${client.email}"></a>
+            </div>
+            <div th:if="${client.phone}">
+                <div class="text-label">Phone</div>
+                <div th:text="${client.phone}"></div>
+            </div>
+            <div>
+                <div class="text-label">Payment Terms</div>
+                <div th:text="${client.paymentTermsDays} + ' days'"></div>
+            </div>
+            <div th:if="${client.taxNumber}">
+                <div class="text-label">Tax Number</div>
+                <div th:text="${client.taxNumber}"></div>
+            </div>
+            <div th:if="${client.address}">
+                <div class="text-label">Address</div>
+                <div th:text="${client.fullAddress}"></div>
+            </div>
+            <div>
+                <div class="text-label">Member Since</div>
+                <div th:text="${#temporals.format(client.createdAt, 'dd MMM yyyy')}"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>Invoices</h2>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Issue Date</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="invoice : ${client.invoices}">
+                    <td><a th:href="@{/invoices/{id}(id=${invoice.id})}" th:text="${invoice.invoiceNumber}"></a></td>
+                    <td th:text="${#temporals.format(invoice.issueDate, 'dd MMM yyyy')}"></td>
+                    <td th:text="${#temporals.format(invoice.dueDate, 'dd MMM yyyy')}"></td>
+                    <td th:text="${invoice.currency + ' ' + #numbers.formatDecimal(invoice.totalAmount, 1, 2)}"></td>
+                    <td><span class="badge" th:classappend="'badge-' + ${invoice.status.name().toLowerCase()}"
+                              th:text="${invoice.status}"></span></td>
+                    <td><a th:href="@{/invoices/{id}(id=${invoice.id})}" class="btn btn-xs">View</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(client.invoices)}">
+                    <td colspan="6" class="empty-state">No invoices for this client yet.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

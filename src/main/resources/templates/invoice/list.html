@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Invoices | Invoice System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container">
+    <div class="page-header">
+        <h1>Invoices</h1>
+        <a th:href="@{/invoices/new}" class="btn btn-primary">+ New Invoice</a>
+    </div>
+
+    <!-- Flash messages -->
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+        <form th:action="@{/invoices}" method="get" class="search-form">
+            <input type="text" name="search" th:value="${search}" placeholder="Search invoices or clients..." class="search-input"/>
+            <button type="submit" class="btn">Search</button>
+        </form>
+        <div class="status-filters">
+            <a th:href="@{/invoices}" th:classappend="${currentStatus == null} ? 'active' : ''" class="filter-btn">All</a>
+            <a th:each="s : ${statuses}"
+               th:href="@{/invoices(status=${s})}"
+               th:classappend="${(currentStatus == s) ? 'active ' : ''} + 'filter-' + ${s.name().toLowerCase()}"
+               th:text="${s}"
+               class="filter-btn"></a>
+        </div>
+    </div>
+
+    <!-- Invoice Table -->
+    <div class="card">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Client</th>
+                <th>Issue Date</th>
+                <th>Due Date</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="invoice : ${invoices}">
+                <td>
+                    <a th:href="@{/invoices/{id}(id=${invoice.id})}" th:text="${invoice.invoiceNumber}" class="invoice-link"></a>
+                    <span th:if="${invoice.recurring}" class="badge badge-recurring" title="Recurring">↺</span>
+                </td>
+                <td>
+                    <div th:text="${invoice.client.name}"></div>
+                    <small th:text="${invoice.client.companyName}" class="text-muted"></small>
+                </td>
+                <td th:text="${#temporals.format(invoice.issueDate, 'dd MMM yyyy')}"></td>
+                <td th:text="${#temporals.format(invoice.dueDate, 'dd MMM yyyy')}"
+                    th:classappend="${invoice.overdue} ? 'text-red' : ''"></td>
+                <td class="text-right">
+                    <strong th:text="${invoice.currency + ' ' + #numbers.formatDecimal(invoice.totalAmount, 1, 2)}"></strong>
+                </td>
+                <td>
+                        <span class="badge" th:classappend="'badge-' + ${invoice.status.name().toLowerCase()}"
+                              th:text="${invoice.status}"></span>
+                </td>
+                <td class="actions">
+                    <a th:href="@{/invoices/{id}(id=${invoice.id})}" class="btn btn-xs">View</a>
+                    <a th:href="@{/invoices/{id}/download(id=${invoice.id})}" class="btn btn-xs btn-outline">PDF</a>
+                </td>
+            </tr>
+            <tr th:if="${invoices.empty}">
+                <td colspan="7" class="empty-state">No invoices found. <a th:href="@{/invoices/new}">Create one!</a></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- Pagination -->
+        <div class="pagination" th:if="${invoices.totalPages > 1}">
+            <a th:if="${invoices.hasPrevious()}"
+               th:href="@{/invoices(page=${invoices.number - 1}, status=${currentStatus}, search=${search})}"
+               class="btn btn-sm">← Prev</a>
+            <span th:text="'Page ' + ${invoices.number + 1} + ' of ' + ${invoices.totalPages}"></span>
+            <a th:if="${invoices.hasNext()}"
+               th:href="@{/invoices(page=${invoices.number + 1}, status=${currentStatus}, search=${search})}"
+               class="btn btn-sm">Next →</a>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

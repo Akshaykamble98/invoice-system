@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>New Client | Invoice System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+<div class="container">
+    <div class="page-header">
+        <h1>Add New Client</h1>
+        <a th:href="@{/clients}" class="btn">← Back</a>
+    </div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+    <form th:action="@{/clients/new}" method="post" th:object="${request}">
+        <div class="card" style="padding: 32px;">
+            <div class="form-section">
+                <div class="form-section-title">Contact Information</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" th:field="*{name}" class="form-control" required/>
+                        <small class="text-red" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small>
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" th:field="*{email}" class="form-control" required/>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" th:field="*{phone}" class="form-control"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Terms (days)</label>
+                        <input type="number" th:field="*{paymentTermsDays}" class="form-control" min="1" max="365"/>
+                    </div>
+                </div>
+            </div>
+            <div class="form-section">
+                <div class="form-section-title">Company Details</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" th:field="*{companyName}" class="form-control"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Tax Number</label>
+                        <input type="text" th:field="*{taxNumber}" class="form-control"/>
+                    </div>
+                </div>
+            </div>
+            <div class="form-section">
+                <div class="form-section-title">Address</div>
+                <div class="form-group">
+                    <label>Street Address</label>
+                    <input type="text" th:field="*{address}" class="form-control"/>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" th:field="*{city}" class="form-control"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Country</label>
+                        <input type="text" th:field="*{country}" class="form-control"/>
+                    </div>
+                </div>
+                <div class="form-group" style="max-width: 200px;">
+                    <label>Postal Code</label>
+                    <input type="text" th:field="*{postalCode}" class="form-control"/>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:12px;">
+                <a th:href="@{/clients}" class="btn">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Client</button>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

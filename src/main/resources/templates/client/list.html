@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Clients | Invoice System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+<div class="container">
+    <div class="page-header">
+        <h1>Clients</h1>
+        <a th:href="@{/clients/new}" class="btn btn-primary">+ New Client</a>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <div class="filters-bar">
+        <form th:action="@{/clients}" method="get" class="search-form">
+            <input type="text" name="search" th:value="${search}" placeholder="Search clients..." class="search-input"/>
+            <button type="submit" class="btn">Search</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Company</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Payment Terms</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="client : ${clients}">
+                    <td><a th:href="@{/clients/{id}(id=${client.id})}" th:text="${client.name}" class="invoice-link"></a></td>
+                    <td th:text="${client.companyName ?: '-'}"></td>
+                    <td th:text="${client.email}"></td>
+                    <td th:text="${client.phone ?: '-'}"></td>
+                    <td th:text="${client.paymentTermsDays} + ' days'"></td>
+                    <td class="actions">
+                        <a th:href="@{/clients/{id}(id=${client.id})}" class="btn btn-xs">View</a>
+                        <a th:href="@{/clients/{id}/edit(id=${client.id})}" class="btn btn-xs btn-outline">Edit</a>
+                    </td>
+                </tr>
+                <tr th:if="${clients.empty}">
+                    <td colspan="6" class="empty-state">No clients found. <a th:href="@{/clients/new}">Add one!</a></td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="pagination" th:if="${clients.totalPages > 1}">
+            <a th:if="${clients.hasPrevious()}" th:href="@{/clients(page=${clients.number - 1})}" class="btn btn-sm">← Prev</a>
+            <span th:text="'Page ' + ${clients.number + 1} + ' of ' + ${clients.totalPages}"></span>
+            <a th:if="${clients.hasNext()}" th:href="@{/clients(page=${clients.number + 1})}" class="btn btn-sm">Next →</a>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
