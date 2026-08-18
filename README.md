@@ -44,7 +44,7 @@ A full-featured automated invoice management system built with **Java Spring Boo
 ### Run locally (H2 in-memory)
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/invoice-system.git
+git clone https://github.com/Akshaykamble98/invoice-system.git
 cd invoice-system
 mvn spring-boot:run
 ```
@@ -146,7 +146,3 @@ mvn test
 ```
 
 ---
-
-## 📝 License
-
-MIT License
